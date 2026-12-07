@@ -1,0 +1,15 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for u in "https://www.adverts.ie/for-sale/rss/" "https://www.adverts.ie/for-sale/rss/2" "https://www.adverts.ie/for-sale/rss/3"; do
+            echo "=== $u"
+            curl -sL -m 30 -A "bike-watch/1.0 (personal stolen-bike monitor; RSS reader)" -o out.txt -w "status=%{http_code} type=%{content_type} bytes=%{size_download}\n" "$u"
+            head -c 1500 out.txt | tr '\n' ' '; echo
+            grep -o "<item>" out.txt | wc -l
+            sleep 8
+          done
