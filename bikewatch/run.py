@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from . import matcher, notify, sources
+from . import email_source, matcher, notify, sources
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("bikewatch")
@@ -116,6 +116,18 @@ def run(args) -> int:
         if not sc.get("enabled"):
             continue
         n_src = 0
+        if src == "email":
+            try:
+                ls = email_source.fetch_email_listings(state, days=sc.get("days", 3))
+            except Exception as e:  # noqa: BLE001
+                log.error("email source failed: %s", e)
+                ls = []
+            for l in ls:
+                found.setdefault(l.key, l)
+            # a quiet inbox isn't a failure; only errors count
+            state["source_failures"].pop("email", None)
+            log.info("email: %d listings", len(ls))
+            continue
         for url in sc.get("urls", []):
             ls = sources.fetch_source(session, src, url, debug_dir)
             n_src += len(ls)
@@ -142,7 +154,7 @@ def run(args) -> int:
     results = []
     for l in candidates:
         r = scorer.score(l, max_images=1)
-        if r["score"] >= cfg.get("detail_fetch_threshold", 0.45):
+        if cfg.get("fetch_ad_pages", True) and r["score"] >= cfg.get("detail_fetch_threshold", 0.45):
             try:
                 resp = session.get(l.url)
                 if resp.ok:

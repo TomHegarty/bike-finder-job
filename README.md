@@ -7,6 +7,29 @@ Telegram alert with the photo and link when something looks like it.
 
 It runs free on GitHub Actions every 2 hours.
 
+## How it gets listings
+
+DoneDeal and Adverts.ie show a Cloudflare captcha to cloud servers,
+GitHub Actions included, so the bot can't load their pages from here. It
+reads the sites' own **saved-search alert emails** instead:
+
+1. Make a Gmail account just for this (or use a label-free spare one).
+2. On DoneDeal and on Adverts.ie, sign up with that address and save
+   broad searches with email alerts on, at the most frequent setting:
+   "mountain bike", "mtb", "norco", "full suspension", and the whole
+   bikes category if the site lets you save it. All of Ireland.
+3. In that Google account turn on 2-step verification, then create an
+   **app password** at <https://myaccount.google.com/apppasswords>.
+4. Add two repository secrets: `IMAP_USER` (the Gmail address) and
+   `IMAP_PASSWORD` (the app password).
+
+Each run reads new alert emails from the last 3 days, pulls out every ad
+(title, price, county, thumbnail), and scores it as below.
+
+The direct page fetching (steps 1 and 5 below) is still in the code but
+switched off in `config.yaml`. It only works from a home internet
+connection, e.g. a self-hosted runner.
+
 ## How it decides something is a match
 
 Thieves repaint bikes and list them as just "bike", so it doesn't rely on

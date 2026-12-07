@@ -148,3 +148,17 @@ def test_match_log(tmp_path):
     md = (tmp_path / "MATCHES.md").read_text()
     assert "🔔 **0.80**" in md and "Bike / red" in md
     assert "zeb" in (tmp_path / "matches.csv").read_text()
+
+
+def test_email_tracking_links_resolved_and_parsed():
+    from bikewatch import email_source
+    html = """<table><tr><td>
+      <a href="https://click.email.donedeal.ie/?u=https%3A%2F%2Fwww.donedeal.ie%2Fbicycles-for-sale%2Fbike%2F43460099%3Futm_source%3Demail">
+        <img src="https://media.donedeal.ie/abc?signature=1"></a>
+      <a href="https://click.email.donedeal.ie/?u=https%3A%2F%2Fwww.donedeal.ie%2Fbicycles-for-sale%2Fbike%2F43460099">Bike</a>
+      <p>€300</p><p>Swords, Dublin</p></td></tr></table>"""
+    out = email_source.resolve_tracking_links(html)
+    ls = {l.id: l for l in sources.parse_donedeal(out)}
+    l = ls["43460099"]
+    assert l.url == "https://www.donedeal.ie/bicycles-for-sale/bike/43460099"
+    assert l.price_eur == 300 and l.location == "Dublin" and l.image_urls

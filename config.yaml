@@ -49,21 +49,31 @@ price_band:
 # poll the plain category pages, which show the newest ads first, and do
 # the matching ourselves. That also catches ads titled just "bike".
 sources:
-  donedeal:
+  # The sites' own saved-search alert emails, read from Gmail. This is the
+  # main feed: DoneDeal and Adverts.ie show a captcha to GitHub's servers,
+  # so the direct page fetching below only works from a home connection.
+  email:
     enabled: true
+    days: 3           # how far back to look in the inbox each run
+  donedeal:
+    enabled: false    # blocked from GitHub Actions (Cloudflare captcha)
     urls:
       - "https://www.donedeal.ie/bicycles-for-sale?sort=publishdatedesc"
       - "https://www.donedeal.ie/bicycles-for-sale?words=mountain+bike&sort=publishdatedesc"
       - "https://www.donedeal.ie/all?words=mtb&sort=publishdatedesc"
       - "https://www.donedeal.ie/all?words=norco&sort=publishdatedesc"
   adverts:
-    enabled: true
+    enabled: false    # blocked from GitHub Actions (Cloudflare captcha)
     urls:
       - "https://www.adverts.ie/for-sale/sports-fitness/bikes/mountain-bikes/829/"
       - "https://www.adverts.ie/for-sale/sports-fitness/bikes/209/"
 
 # Seconds to wait between any two requests (plus a little jitter).
 request_delay_seconds: 8
+
+# Opening ad pages is also blocked from GitHub's servers; turn this on only
+# when running from a home connection.
+fetch_ad_pages: false
 
 # Fetch the full ad page (description + all photos) for listings whose
 # first-pass score is at least this. Keeps detail requests to a minimum.
