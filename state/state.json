@@ -1,9 +1,10 @@
 {
  "last_health_alert": null,
+ "matches": [],
  "raw_history": [],
  "seen": {},
  "source_failures": {
-  "adverts": 1,
-  "donedeal": 1
+  "adverts": 2,
+  "donedeal": 2
  }
 }
