@@ -34,8 +34,22 @@ the title:
 5. **Second look.** Ads scoring 0.45 or more on the thumbnail and title
    get their full ad page fetched, to read the description and up to 6
    photos, and are scored again.
-6. **Alert** at 0.60 or more. A strong photo match or a strong text match
-   can trigger an alert alone.
+6. **Log and alert.** Every listing scoring 0.35+ goes in the match log;
+   only 0.70+ (a strong match) sends a Telegram message. A strong photo
+   match or a strong text match can trigger an alert alone.
+
+## Where the match log lives
+
+In this repo, updated after every run:
+
+- [`matches/MATCHES.md`](matches/MATCHES.md): a table you can browse on
+  GitHub, newest first, with thumbnail, scores, price, county and a link.
+  🔔 marks the ones that were sent to Telegram.
+- [`matches/matches.csv`](matches/matches.csv): the same data for a
+  spreadsheet.
+
+Each run's Actions summary also shows its top 15 listings, including the
+ones below the log threshold.
 
 Every run writes a table of the top 15 candidates to the Actions run
 summary, so you can see what it's looking at and tune the thresholds.
@@ -90,8 +104,8 @@ Edit `config.yaml`:
 
 - `value_eur`: set this to what the bike was worth. It sets the price band.
 - `distinctive_terms`: add anything a seller might mention.
-- `alert_threshold`: lower it (e.g. 0.5) if you'd rather see more
-  near-misses, or raise it if you get too many alerts.
+- `alert_threshold` (Telegram) and `log_threshold` (match log): lower
+  either to see more near-misses, raise to cut noise.
 
 ## Cost
 

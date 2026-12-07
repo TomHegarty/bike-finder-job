@@ -350,7 +350,7 @@ def fetch_source(
         log.error("%s fetch failed: %s", source, e)
         return []
     if r.status_code != 200:
-        log.error("%s returned HTTP %s for %s", source, r.status_code, url)
+        log.error("%s returned HTTP %s for %s (%s)", source, r.status_code, url, describe_block(r))
         _dump(debug_dir, source, url, r.text)
         return []
     listings = PARSERS[source](r.text)
@@ -358,6 +358,27 @@ def fetch_source(
         log.warning("%s: parsed 0 listings from %s (blocked or markup changed?)", source, url)
         _dump(debug_dir, source, url, r.text)
     return listings
+
+
+def describe_block(r: requests.Response) -> str:
+    """Say what kind of page a refusal is, so a block can be told apart from an outage."""
+    t = r.text[:200_000].lower()
+    title = re.search(r"<title[^>]*>(.*?)</title>", t, re.S)
+    marks = [
+        name
+        for name, pat in [
+            ("cloudflare", r"cloudflare|cf-ray|cf-chl|challenge-platform|just a moment"),
+            ("datadome", r"datadome"),
+            ("perimeterx", r"perimeterx|px-captcha|_pxhd"),
+            ("akamai", r"akamai|ak_bmsc"),
+            ("imperva", r"incapsula|imperva"),
+            ("captcha", r"captcha"),
+        ]
+        if re.search(pat, t)
+    ]
+    hdrs = {k.lower(): v for k, v in r.headers.items()}
+    server = hdrs.get("server", "")
+    return f"server={server!r} title={title.group(1).strip()[:80] if title else None!r} markers={marks}"
 
 
 def _dump(debug_dir: Path | None, source: str, url: str, text: str):

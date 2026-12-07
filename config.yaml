@@ -69,8 +69,11 @@ request_delay_seconds: 8
 # first-pass score is at least this. Keeps detail requests to a minimum.
 detail_fetch_threshold: 0.45
 
-# Send an alert when the final score is at least this (0 to 1).
-alert_threshold: 0.60
+# Every listing scoring at least log_threshold goes in the match log
+# (matches/MATCHES.md and matches/matches.csv in this repo). Only those at
+# alert_threshold or above send you a Telegram message. Scores run 0 to 1.
+log_threshold: 0.35
+alert_threshold: 0.70
 
 # Weights for the final score. Image similarity is the strongest signal
 # because it survives a vague title; text catches brand/model/components.

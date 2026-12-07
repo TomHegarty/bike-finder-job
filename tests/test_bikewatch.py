@@ -136,3 +136,15 @@ def test_image_matcher_duplicate_and_similarity(tmp_path: Path):
     assert dup and same > 0.99
     other, dup2 = m.similarity([Image.new("RGB", (200, 120), "green")])
     assert not dup2 and other < same
+
+
+def test_match_log(tmp_path):
+    from bikewatch import run
+    m = {"found": "2026-12-07T22:00:00+00:00", "score": 0.8, "image_score": 0.9, "text_score": 0.2,
+         "price_eur": 900.0, "location": "Dublin", "source": "donedeal", "title": "Bike | red",
+         "url": "https://www.donedeal.ie/bicycles-for-sale/bike/1", "thumb": "https://media.donedeal.ie/x",
+         "hits": ["zeb"], "alerted": True, "duplicate_photo": False}
+    run.write_match_log(tmp_path, [m], 0.35, 0.7)
+    md = (tmp_path / "MATCHES.md").read_text()
+    assert "🔔 **0.80**" in md and "Bike / red" in md
+    assert "zeb" in (tmp_path / "matches.csv").read_text()

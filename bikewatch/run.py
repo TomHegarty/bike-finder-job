@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import logging
 import os
@@ -27,12 +28,13 @@ log = logging.getLogger("bikewatch")
 MAX_NEW_PER_RUN = 400
 SEEN_TTL_DAYS = 180
 RAW_HISTORY = 400
+MAX_LOGGED = 3000
 
 
 def load_state(path: Path) -> dict:
     if path.exists():
         return json.loads(path.read_text())
-    return {"seen": {}, "raw_history": [], "source_failures": {}, "last_health_alert": None}
+    return {"seen": {}, "raw_history": [], "source_failures": {}, "last_health_alert": None, "matches": []}
 
 
 def save_state(path: Path, state: dict):
@@ -157,8 +159,9 @@ def run(args) -> int:
 
     results.sort(key=lambda r: r["score"], reverse=True)
 
-    # 4. Alert
-    threshold = cfg.get("alert_threshold", 0.6)
+    # 4. Log possible matches; alert only on strong ones
+    threshold = cfg.get("alert_threshold", 0.7)
+    log_threshold = cfg.get("log_threshold", 0.35)
     alerts = [r for r in results if r["score"] >= threshold]
     for r in alerts:
         text = notify.format_alert(r)
@@ -166,6 +169,12 @@ def run(args) -> int:
         if not args.dry_run:
             if notify.notify(cfg, text, f"Possible stolen bike match: {r['title'][:60]}", r["thumb"]):
                 state["seen"][r["key"]]["alerted"] = now_iso()
+                r["alerted"] = True
+    state.setdefault("matches", [])
+    for r in results:
+        if r["score"] >= log_threshold:
+            state["matches"].append({**r, "found": now_iso(), "alerted": r.get("alerted", False)})
+    state["matches"] = state["matches"][-MAX_LOGGED:]
 
     # 5. Tell you if a site has stopped returning results (blocked / changed)
     broken = [s for s, n in state["source_failures"].items() if n >= 3]
@@ -183,7 +192,45 @@ def run(args) -> int:
     write_summary(results, found, new, alerts, state)
     if not args.dry_run:
         save_state(state_path, state)
+        write_match_log(ROOT / "matches", state["matches"], log_threshold, threshold)
     return 0
+
+
+def write_match_log(folder: Path, matches: list[dict], log_t: float, alert_t: float):
+    """matches/MATCHES.md (browse on GitHub, newest first) and matches/matches.csv."""
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = sorted(matches, key=lambda m: m["found"], reverse=True)
+    md = [
+        "# Possible matches",
+        "",
+        f"Every listing that scored {log_t:.2f} or more, newest first. "
+        f"🔔 means it scored {alert_t:.2f}+ and was sent to Telegram. "
+        "Scores: overall / photo / text, each 0 to 1. Updated every run.",
+        "",
+        "| found | | score | photo | text | price | where | listing |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for m in rows:
+        price = "" if m["price_eur"] is None else f"€{m['price_eur']:,.0f}"
+        thumb = f"<img src=\"{m['thumb']}\" width=\"110\">" if m.get("thumb") else ""
+        title = (m["title"] or "(no title)").replace("|", "/")[:70]
+        bell = "🔔 " if m.get("alerted") else ""
+        md.append(
+            f"| {m['found'][:16].replace('T', ' ')} | {thumb} | {bell}**{m['score']:.2f}** "
+            f"| {m['image_score']:.2f} | {m['text_score']:.2f} | {price} | {m['location']} "
+            f"| [{title}]({m['url']}) ({m['source']}) |"
+        )
+    if not rows:
+        md.append("| | | | | | | | nothing yet |")
+    (folder / "MATCHES.md").write_text("\n".join(md) + "\n")
+
+    cols = ["found", "score", "image_score", "text_score", "duplicate_photo", "alerted",
+            "price_eur", "location", "source", "title", "url", "thumb", "hits"]
+    with open(folder / "matches.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        for m in rows:
+            w.writerow({**m, "hits": "; ".join(m.get("hits") or [])})
 
 
 def write_summary(results, found, new, alerts, state):
