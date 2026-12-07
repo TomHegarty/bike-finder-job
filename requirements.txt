@@ -1,0 +1,7 @@
+requests>=2.31
+beautifulsoup4>=4.12
+PyYAML>=6.0
+pillow>=10.0
+numpy>=1.26
+ImageHash>=4.3
+fastembed>=0.4

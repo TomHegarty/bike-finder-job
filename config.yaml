@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# Stolen bike watcher: edit this file to describe your bike.
+# ---------------------------------------------------------------------------
+
+bike:
+  brand: "Norco"
+  model: "Sight"
+  year: null                # e.g. 2023
+  frame_size: "M"
+  wheel_size: null          # e.g. "29"
+  original_colour: "dark red"   # thieves may repaint, so this is a weak signal
+  value_eur: 4500           # TODO: set to what it was worth; used for the price band
+  # Words that would be a strong giveaway if they appear in a listing
+  # (components, upgrades, odd details). Case-insensitive.
+  distinctive_terms:
+    - "zeb"
+    - "rockshox zeb"
+    - "vivid"
+    - "vivid coil"
+    - "coil shock"
+    - "dt swiss"
+    - "stans"
+    - "stan's"
+    - "flow mk"     # Stan's Flow wheels
+  # Words that rule a listing out (kids bikes, parts-only, etc.)
+  exclude_terms:
+    - "kids"
+    - "child"
+    - "wanted"
+    - "balance bike"
+
+# Searches cover all of Ireland. Listings in these counties get a small
+# score bump, since stolen bikes are often sold close to where they were taken.
+nearby_counties: ["Dublin", "Meath", "Kildare", "Wicklow", "Louth"]
+nearby_boost: 0.05
+
+# Only consider listings priced between these fractions of value_eur.
+# Thieves usually list well under value, so the floor is very low. Listings
+# with no price are always kept.
+price_band:
+  min_fraction: 0.04   # about €180 at value_eur 4500; thieves go cheap for a fast sale
+  max_fraction: 1.30
+
+# Pages to poll. Each one is fetched once per run, politely, page 1 only
+# (newest listings). Keep this list short: a run every couple of hours over
+# a handful of pages is plenty and is kind to the sites.
+#
+# Adverts.ie's robots.txt disallows keyword search (q_) and paging, so we
+# poll the plain category pages, which show the newest ads first, and do
+# the matching ourselves. That also catches ads titled just "bike".
+sources:
+  donedeal:
+    enabled: true
+    urls:
+      - "https://www.donedeal.ie/bicycles-for-sale?sort=publishdatedesc"
+      - "https://www.donedeal.ie/bicycles-for-sale?words=mountain+bike&sort=publishdatedesc"
+      - "https://www.donedeal.ie/all?words=mtb&sort=publishdatedesc"
+      - "https://www.donedeal.ie/all?words=norco&sort=publishdatedesc"
+  adverts:
+    enabled: true
+    urls:
+      - "https://www.adverts.ie/for-sale/sports-fitness/bikes/mountain-bikes/829/"
+      - "https://www.adverts.ie/for-sale/sports-fitness/bikes/209/"
+
+# Seconds to wait between any two requests (plus a little jitter).
+request_delay_seconds: 8
+
+# Fetch the full ad page (description + all photos) for listings whose
+# first-pass score is at least this. Keeps detail requests to a minimum.
+detail_fetch_threshold: 0.45
+
+# Send an alert when the final score is at least this (0 to 1).
+alert_threshold: 0.60
+
+# Weights for the final score. Image similarity is the strongest signal
+# because it survives a vague title; text catches brand/model/components.
+weights:
+  image: 0.65
+  text: 0.35
+
+# How to tell you. Secrets come from environment variables (GitHub secrets),
+# never from this file.
+notify:
+  telegram: true   # needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
+  email: false     # needs SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, ALERT_EMAIL_TO

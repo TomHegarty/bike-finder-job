@@ -1,0 +1,73 @@
+name: bike-watch
+
+on:
+  schedule:
+    # Every 2 hours, at :17 past (GitHub delays runs at :00). GitHub cron is UTC.
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Just send a test alert"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # to commit state/state.json (listings already seen)
+
+concurrency:
+  group: bike-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Cache CLIP model
+        uses: actions/cache@v4
+        with:
+          path: .fastembed_cache
+          key: fastembed-clip-vit-b-32-v1
+
+      - run: pip install -r requirements.txt
+
+      - name: Run
+        env:
+          FASTEMBED_CACHE: .fastembed_cache
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: |
+          if [ "${{ inputs.test_alert }}" = "true" ]; then
+            python -m bikewatch.run --test-alert
+          else
+            python -m bikewatch.run
+          fi
+
+      - name: Save seen listings
+        if: ${{ !inputs.test_alert }}
+        run: |
+          git config user.name "bike-watch"
+          git config user.email "bike-watch@users.noreply.github.com"
+          git add state/state.json
+          git diff --cached --quiet || git commit -m "bike-watch: update seen listings [skip ci]"
+          git pull --rebase --quiet && git push --quiet
+
+      - name: Upload pages that failed to parse
+        if: ${{ hashFiles('debug/*') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-html
+          path: debug/
+          retention-days: 7
