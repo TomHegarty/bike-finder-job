@@ -5,7 +5,7 @@ Watches DoneDeal and Adverts.ie for listings that could be a stolen bike
 DT Swiss rear wheel and Stan's front wheel, taken in Howth) and sends a
 Telegram alert with the photo and link when something looks like it.
 
-It runs free on GitHub Actions every 2 hours.
+It runs free on GitHub Actions twice a day, around 8 AM and 8 PM.
 
 ## How it gets listings
 
@@ -119,7 +119,7 @@ your bot.
 - Run it again without the tick. That does a real pass and sends alerts
   for anything already listed that matches. Then check the run summary
   table.
-- After that it runs by itself every 2 hours.
+- After that it runs by itself twice a day.
 
 ### 5. Tune
 
@@ -133,10 +133,9 @@ Edit `config.yaml`:
 ## Cost
 
 Public repos get Actions minutes free. Private repos get 2,000 free minutes
-a month. A run takes about 2 to 4 minutes, so every 2 hours is roughly
-1,000 to 1,400 minutes a month, inside the free tier. To check more often,
-change the `cron` line. Every hour would be about double that, so it only
-fits if the runs stay quick.
+a month. A run takes about 2 to 4 minutes, so twice a day is roughly
+120 to 240 minutes a month, well inside the free tier. To check more or
+less often, change the `cron` line in `.github/workflows/watch.yml`.
 
 ## Being polite to the sites
 

@@ -2,8 +2,9 @@ name: bike-watch
 
 on:
   schedule:
-    # Every 2 hours, at :17 past (GitHub delays runs at :00). GitHub cron is UTC.
-    - cron: "17 */2 * * *"
+    # Twice a day, about 8:17 AM and 8:17 PM Irish time. GitHub cron is UTC,
+    # so in summer (IST) these run at 9:17. Off the hour because GitHub delays :00 runs.
+    - cron: "17 8,20 * * *"
   workflow_dispatch:
     inputs:
       test_alert:
